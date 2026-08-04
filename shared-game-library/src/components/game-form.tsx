@@ -1,0 +1,411 @@
+"use client";
+
+import * as React from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
+import {
+  Controller,
+  useFieldArray,
+  useForm,
+  useWatch,
+  type Control,
+  type FieldErrors,
+  type UseFormRegister,
+  type UseFormSetValue,
+} from "react-hook-form";
+import { Link2, Plus, Save, Trash2 } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Separator } from "@/components/ui/separator";
+import { Textarea } from "@/components/ui/textarea";
+import { SECTION_TYPES } from "@/lib/constants";
+import type { Friend, GameFormValues } from "@/lib/types";
+import { gameSchema } from "@/lib/validation";
+
+const emptyLink = () => ({ label: "", url: "" });
+const emptySection = () => ({
+  name: "Base Game",
+  version: "",
+  description: "",
+  notes: "",
+  links: [emptyLink()],
+});
+
+export const defaultGameFormValues: GameFormValues = {
+  name: "",
+  version: "",
+  description: "",
+  cover_image_url: "",
+  sections: [],
+  played_friend_ids: [],
+};
+
+function FieldErrorText({ message }: { message?: string }) {
+  if (!message) return null;
+  return <p className="text-sm text-destructive">{message}</p>;
+}
+
+function SectionEditor({
+  index,
+  control,
+  register,
+  setValue,
+  errors,
+  onRemove,
+}: {
+  index: number;
+  control: Control<GameFormValues>;
+  register: UseFormRegister<GameFormValues>;
+  setValue: UseFormSetValue<GameFormValues>;
+  errors: FieldErrors<GameFormValues>;
+  onRemove: () => void;
+}) {
+  const {
+    fields: linkFields,
+    append: appendLink,
+    remove: removeLink,
+  } = useFieldArray({
+    control,
+    name: `sections.${index}.links`,
+  });
+
+  const sectionName = useWatch({
+    control,
+    name: `sections.${index}.name`,
+  });
+  const isPreset = SECTION_TYPES.includes(
+    sectionName as (typeof SECTION_TYPES)[number],
+  );
+  const selectValue = isPreset ? sectionName : "__custom__";
+  const sectionErrors = errors.sections?.[index];
+
+  return (
+    <Card className="border-primary/15 bg-card/80">
+      <CardHeader className="flex-row items-center justify-between gap-4">
+        <CardTitle className="text-lg">Download section {index + 1}</CardTitle>
+        <Button type="button" variant="ghost" size="sm" onClick={onRemove}>
+          <Trash2 /> Remove section
+        </Button>
+      </CardHeader>
+      <CardContent className="space-y-6">
+        <div className="grid gap-5 md:grid-cols-2">
+          <div className="space-y-2">
+            <Label>Section name</Label>
+            <Select
+              value={selectValue}
+              onValueChange={(value: string) => {
+                setValue(
+                  `sections.${index}.name`,
+                  value === "__custom__" ? "" : value,
+                  { shouldDirty: true, shouldValidate: true },
+                );
+              }}
+            >
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder="Choose a section type" />
+              </SelectTrigger>
+              <SelectContent>
+                {SECTION_TYPES.map((type) => (
+                  <SelectItem key={type} value={type}>{type}</SelectItem>
+                ))}
+                <SelectItem value="__custom__">Custom section name</SelectItem>
+              </SelectContent>
+            </Select>
+            {selectValue === "__custom__" ? (
+              <Input
+                placeholder="Custom section name"
+                {...register(`sections.${index}.name`)}
+                aria-invalid={Boolean(sectionErrors?.name)}
+              />
+            ) : (
+              <input type="hidden" {...register(`sections.${index}.name`)} />
+            )}
+            <FieldErrorText message={sectionErrors?.name?.message} />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor={`section-${index}-version`}>Version</Label>
+            <Input
+              id={`section-${index}-version`}
+              placeholder="Optional section version"
+              {...register(`sections.${index}.version`)}
+              aria-invalid={Boolean(sectionErrors?.version)}
+            />
+            <FieldErrorText message={sectionErrors?.version?.message} />
+          </div>
+        </div>
+
+        <div className="grid gap-5 md:grid-cols-2">
+          <div className="space-y-2">
+            <Label htmlFor={`section-${index}-description`}>Description</Label>
+            <Textarea
+              id={`section-${index}-description`}
+              placeholder="Optional description"
+              {...register(`sections.${index}.description`)}
+              aria-invalid={Boolean(sectionErrors?.description)}
+            />
+            <FieldErrorText message={sectionErrors?.description?.message} />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor={`section-${index}-notes`}>Notes</Label>
+            <Textarea
+              id={`section-${index}-notes`}
+              placeholder="Install notes, passwords, compatibility details…"
+              {...register(`sections.${index}.notes`)}
+              aria-invalid={Boolean(sectionErrors?.notes)}
+            />
+            <FieldErrorText message={sectionErrors?.notes?.message} />
+          </div>
+        </div>
+
+        <Separator />
+
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="font-medium">Download links</h3>
+              <p className="text-sm text-muted-foreground">Add a label and a full Google Drive or other download URL.</p>
+            </div>
+            <Button type="button" size="sm" variant="outline" onClick={() => appendLink(emptyLink())}>
+              <Plus /> Add link
+            </Button>
+          </div>
+
+          {linkFields.length === 0 ? (
+            <div className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
+              This section needs at least one download link.
+            </div>
+          ) : null}
+
+          {linkFields.map((linkField, linkIndex) => {
+            const linkErrors = sectionErrors?.links?.[linkIndex];
+            return (
+              <div key={linkField.id} className="grid gap-3 rounded-lg border bg-background/70 p-4 md:grid-cols-[0.8fr_1.7fr_auto] md:items-start">
+                <div className="space-y-2">
+                  <Label htmlFor={`section-${index}-link-${linkIndex}-label`}>Link label</Label>
+                  <Input
+                    id={`section-${index}-link-${linkIndex}-label`}
+                    placeholder="Main Google Drive"
+                    {...register(`sections.${index}.links.${linkIndex}.label`)}
+                    aria-invalid={Boolean(linkErrors?.label)}
+                  />
+                  <FieldErrorText message={linkErrors?.label?.message} />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor={`section-${index}-link-${linkIndex}-url`}>URL</Label>
+                  <Input
+                    id={`section-${index}-link-${linkIndex}-url`}
+                    type="url"
+                    placeholder="https://drive.google.com/..."
+                    {...register(`sections.${index}.links.${linkIndex}.url`)}
+                    aria-invalid={Boolean(linkErrors?.url)}
+                  />
+                  <FieldErrorText message={linkErrors?.url?.message} />
+                </div>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="mt-7"
+                  onClick={() => removeLink(linkIndex)}
+                  aria-label={`Remove link ${linkIndex + 1}`}
+                >
+                  <Trash2 />
+                </Button>
+              </div>
+            );
+          })}
+          <FieldErrorText
+            message={
+              typeof sectionErrors?.links?.message === "string"
+                ? sectionErrors.links.message
+                : undefined
+            }
+          />
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+export function GameForm({
+  friends,
+  initialValues = defaultGameFormValues,
+  submitLabel,
+  disabled = false,
+  onSubmit,
+}: {
+  friends: Friend[];
+  initialValues?: GameFormValues;
+  submitLabel: string;
+  disabled?: boolean;
+  onSubmit: (values: GameFormValues) => Promise<void>;
+}) {
+  const [submitting, setSubmitting] = React.useState(false);
+  const {
+    register,
+    control,
+    handleSubmit,
+    setValue,
+    watch,
+    formState: { errors },
+  } = useForm<GameFormValues>({
+    resolver: zodResolver(gameSchema),
+    defaultValues: initialValues,
+  });
+
+  const {
+    fields: sectionFields,
+    append: appendSection,
+    remove: removeSection,
+  } = useFieldArray({ control, name: "sections" });
+
+  const coverImageUrl = watch("cover_image_url");
+
+  const submit = handleSubmit(async (values) => {
+    setSubmitting(true);
+    try {
+      await onSubmit(values);
+    } finally {
+      setSubmitting(false);
+    }
+  });
+
+  return (
+    <form onSubmit={submit} className="space-y-8">
+      <Card>
+        <CardHeader>
+          <CardTitle>Game information</CardTitle>
+          <CardDescription>
+            Only the game name is required. Version, description, cover, downloads, and played statuses can be added later.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <div className="grid gap-5 md:grid-cols-[1.5fr_0.5fr]">
+            <div className="space-y-2">
+              <Label htmlFor="name">Game name</Label>
+              <Input id="name" placeholder="Elden Ring" {...register("name")} aria-invalid={Boolean(errors.name)} />
+              <FieldErrorText message={errors.name?.message} />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="version">Version</Label>
+              <Input id="version" placeholder="1.16" {...register("version")} aria-invalid={Boolean(errors.version)} />
+              <FieldErrorText message={errors.version?.message} />
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="description">Description</Label>
+            <Textarea id="description" className="min-h-32" placeholder="Open-world action RPG." {...register("description")} aria-invalid={Boolean(errors.description)} />
+            <FieldErrorText message={errors.description?.message} />
+          </div>
+
+          <div className="grid gap-5 md:grid-cols-[1fr_16rem]">
+            <div className="space-y-2">
+              <Label htmlFor="cover_image_url">Cover image URL</Label>
+              <Input id="cover_image_url" type="url" placeholder="https://example.com/cover.jpg" {...register("cover_image_url")} aria-invalid={Boolean(errors.cover_image_url)} />
+              <p className="text-xs text-muted-foreground">Optional. Use a direct image URL that browsers can display.</p>
+              <FieldErrorText message={errors.cover_image_url?.message} />
+            </div>
+            <div className="aspect-[16/9] overflow-hidden rounded-lg border bg-muted">
+              {coverImageUrl && /^https?:\/\//i.test(coverImageUrl) ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={coverImageUrl} alt="Cover preview" className="h-full w-full object-cover" />
+              ) : (
+                <div className="flex h-full items-center justify-center px-4 text-center text-xs text-muted-foreground">Cover preview</div>
+              )}
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <section className="space-y-4">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 className="text-2xl font-semibold tracking-tight">Download sections</h2>
+            <p className="text-sm text-muted-foreground">Organize base files, DLC, patches, mods, tools, and custom groups.</p>
+          </div>
+          <Button type="button" variant="outline" onClick={() => appendSection(emptySection())}>
+            <Plus /> Add section
+          </Button>
+        </div>
+
+        {sectionFields.length === 0 ? (
+          <div className="rounded-xl border border-dashed bg-card/60 p-8 text-center">
+            <Link2 className="mx-auto mb-3 size-8 text-muted-foreground" />
+            <p className="font-medium">No download sections</p>
+            <p className="mt-1 text-sm text-muted-foreground">A game may be saved without downloads, or you can add a section now.</p>
+          </div>
+        ) : null}
+
+        {sectionFields.map((section, index) => (
+          <SectionEditor
+            key={section.id}
+            index={index}
+            control={control}
+            register={register}
+            setValue={setValue}
+            errors={errors}
+            onRemove={() => removeSection(index)}
+          />
+        ))}
+      </section>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Played by</CardTitle>
+          <p className="text-sm text-muted-foreground">Only active friends are shown.</p>
+        </CardHeader>
+        <CardContent>
+          {friends.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No active friends. Add or activate friends on the Friends page.</p>
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {friends.map((friend) => (
+                <Controller
+                  key={friend.id}
+                  control={control}
+                  name="played_friend_ids"
+                  render={({ field }: { field: { value: string[]; onChange: (value: string[]) => void } }) => {
+                    const checked = field.value.includes(friend.id);
+                    return (
+                      <label className="flex items-center gap-3 rounded-lg border bg-background p-3 text-sm font-medium">
+                        <Checkbox
+                          checked={checked}
+                          onCheckedChange={(next: boolean | "indeterminate") => {
+                            field.onChange(
+                              next
+                                ? [...field.value, friend.id]
+                                : field.value.filter((id: string) => id !== friend.id),
+                            );
+                          }}
+                        />
+                        {friend.username}
+                      </label>
+                    );
+                  }}
+                />
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <div className="sticky bottom-4 z-20 flex justify-end rounded-xl border bg-background/90 p-4 shadow-lg backdrop-blur">
+        <Button type="submit" size="lg" disabled={disabled || submitting}>
+          <Save /> {submitting ? "Saving…" : submitLabel}
+        </Button>
+      </div>
+    </form>
+  );
+}

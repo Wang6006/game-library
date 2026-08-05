@@ -8,15 +8,15 @@ export type Json =
 
 export type FriendStatus = "active" | "inactive";
 
-export interface Friend {
+export type Friend = {
   id: string;
   username: string;
   status: FriendStatus;
   created_at: string;
   updated_at: string;
-}
+};
 
-export interface Game {
+export type Game = {
   id: string;
   name: string;
   version: string;
@@ -26,9 +26,9 @@ export interface Game {
   updated_by: string | null;
   created_at: string;
   updated_at: string;
-}
+};
 
-export interface DownloadSection {
+export type DownloadSection = {
   id: string;
   game_id: string;
   name: string;
@@ -36,59 +36,59 @@ export interface DownloadSection {
   description: string;
   notes: string;
   sort_order: number;
-}
+};
 
-export interface DownloadLink {
+export type DownloadLink = {
   id: string;
   section_id: string;
   label: string;
   url: string;
   sort_order: number;
-}
+};
 
-export interface GamePlay {
+export type GamePlay = {
   game_id: string;
   friend_id: string;
   played: boolean;
   updated_at: string;
-}
+};
 
-export interface DownloadSectionWithLinks extends DownloadSection {
+export type DownloadSectionWithLinks = DownloadSection & {
   links: DownloadLink[];
-}
+};
 
-export interface GameDetails extends Game {
+export type GameDetails = Game & {
   sections: DownloadSectionWithLinks[];
   activeFriends: Friend[];
   plays: GamePlay[];
-}
+};
 
-export interface GameListItem extends Game {
+export type GameListItem = Game & {
   sectionCount: number;
   playedCount: number;
-}
+};
 
-export interface DownloadLinkFormValue {
+export type DownloadLinkFormValue = {
   label: string;
   url: string;
-}
+};
 
-export interface DownloadSectionFormValue {
+export type DownloadSectionFormValue = {
   name: string;
   version: string;
   description: string;
   notes: string;
   links: DownloadLinkFormValue[];
-}
+};
 
-export interface GameFormValues {
+export type GameFormValues = {
   name: string;
   version: string;
   description: string;
   cover_image_url: string;
   sections: DownloadSectionFormValue[];
   played_friend_ids: string[];
-}
+};
 
 export type Database = {
   public: {
@@ -109,6 +109,7 @@ export type Database = {
         };
         Relationships: [];
       };
+
       games: {
         Row: Game;
         Insert: {
@@ -122,34 +123,85 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
         };
-        Update: Partial<Omit<Game, "id" | "created_at">>;
+        Update: {
+          name?: string;
+          version?: string;
+          description?: string;
+          cover_image_url?: string | null;
+          created_by?: string | null;
+          updated_by?: string | null;
+          updated_at?: string;
+        };
         Relationships: [];
       };
+
       download_sections: {
         Row: DownloadSection;
-        Insert: Omit<DownloadSection, "id"> & { id?: string };
-        Update: Partial<Omit<DownloadSection, "id" | "game_id">>;
+        Insert: {
+          id?: string;
+          game_id: string;
+          name: string;
+          version?: string;
+          description?: string;
+          notes?: string;
+          sort_order?: number;
+        };
+        Update: {
+          name?: string;
+          version?: string;
+          description?: string;
+          notes?: string;
+          sort_order?: number;
+        };
         Relationships: [];
       };
+
       download_links: {
         Row: DownloadLink;
-        Insert: Omit<DownloadLink, "id"> & { id?: string };
-        Update: Partial<Omit<DownloadLink, "id" | "section_id">>;
+        Insert: {
+          id?: string;
+          section_id: string;
+          label: string;
+          url: string;
+          sort_order?: number;
+        };
+        Update: {
+          label?: string;
+          url?: string;
+          sort_order?: number;
+        };
         Relationships: [];
       };
+
       game_plays: {
         Row: GamePlay;
-        Insert: GamePlay;
-        Update: Pick<GamePlay, "played" | "updated_at">;
+        Insert: {
+          game_id: string;
+          friend_id: string;
+          played?: boolean;
+          updated_at?: string;
+        };
+        Update: {
+          played?: boolean;
+          updated_at?: string;
+        };
         Relationships: [];
       };
     };
-    Views: Record<string, never>;
+
+    Views: {
+      [_ in never]: never;
+    };
+
     Functions: {
       create_game_with_relations: {
-        Args: { payload: Json; actor_username: string };
+        Args: {
+          payload: Json;
+          actor_username: string;
+        };
         Returns: string;
       };
+
       update_game_with_relations: {
         Args: {
           target_game_id: string;
@@ -159,7 +211,13 @@ export type Database = {
         Returns: string;
       };
     };
-    Enums: Record<string, never>;
-    CompositeTypes: Record<string, never>;
+
+    Enums: {
+      [_ in never]: never;
+    };
+
+    CompositeTypes: {
+      [_ in never]: never;
+    };
   };
 };

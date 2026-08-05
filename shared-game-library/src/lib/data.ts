@@ -15,35 +15,30 @@ function throwIfError(error: { message: string } | null) {
   if (error) throw new Error(error.message);
 }
 
-export async function listFriends(status?: FriendStatus) {
-  let query = getSupabase()
-    .from("friends")
-    .select("*")
-    .order("username", { ascending: true });
+export async function listFriends(status?: FriendStatus): Promise<Friend[]> {
+  let query = getSupabase().from("friends").select("*").order("username", { ascending: true });
 
-  if (status) query = query.eq("status", status);
+  if (status) {
+    query = query.eq("status", status);
+  }
 
   const { data, error } = await query;
+
   throwIfError(error);
+
   return data ?? [];
 }
 
-export async function getFriendById(id: string) {
-  const { data, error } = await getSupabase()
-    .from("friends")
-    .select("*")
-    .eq("id", id)
-    .maybeSingle();
+export async function getFriendById(id: string): Promise<Friend | null> {
+  const { data, error } = await getSupabase().from("friends").select("*").eq("id", id).maybeSingle();
+
   throwIfError(error);
+
   return data;
 }
 
 export async function addFriend(username: string): Promise<Friend> {
-  const { data, error } = await getSupabase()
-    .from("friends")
-    .insert({ username: username.trim(), status: "active", })
-    .select("*")
-    .single();
+  const { data, error } = await getSupabase().from("friends").insert({ username: username.trim(), status: "active" }).select("*").single();
 
   throwIfError(error);
 
@@ -54,26 +49,13 @@ export async function addFriend(username: string): Promise<Friend> {
   return data;
 }
 
-export async function updateFriend(
-  id: string,
-  values: {
-    username?: string;
-    status?: FriendStatus;
-  },
-): Promise<Friend> {
-  const update = {
+export async function updateFriend(id: string, values: { username?: string; status?: FriendStatus }): Promise<Friend> {
+  const updateValues = {
     ...values,
-    ...(values.username
-      ? { username: values.username.trim() }
-      : {}),
+    ...(values.username !== undefined ? { username: values.username.trim() } : {}),
   };
 
-  const { data, error } = await getSupabase()
-    .from("friends")
-    .update(update)
-    .eq("id", id)
-    .select("*")
-    .single();
+  const { data, error } = await getSupabase().from("friends").update(updateValues).eq("id", id).select("*").single();
 
   throwIfError(error);
 

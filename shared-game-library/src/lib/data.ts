@@ -38,23 +38,34 @@ export async function getFriendById(id: string) {
   return data;
 }
 
-export async function addFriend(username: string) {
+export async function addFriend(username: string): Promise<Friend> {
   const { data, error } = await getSupabase()
     .from("friends")
-    .insert({ username: username.trim(), status: "active" })
+    .insert({ username: username.trim(), status: "active", })
     .select("*")
     .single();
+
   throwIfError(error);
+
+  if (!data) {
+    throw new Error("Supabase did not return the newly created friend.");
+  }
+
   return data;
 }
 
 export async function updateFriend(
   id: string,
-  values: { username?: string; status?: FriendStatus },
-) {
+  values: {
+    username?: string;
+    status?: FriendStatus;
+  },
+): Promise<Friend> {
   const update = {
     ...values,
-    ...(values.username ? { username: values.username.trim() } : {}),
+    ...(values.username
+      ? { username: values.username.trim() }
+      : {}),
   };
 
   const { data, error } = await getSupabase()
@@ -63,7 +74,13 @@ export async function updateFriend(
     .eq("id", id)
     .select("*")
     .single();
+
   throwIfError(error);
+
+  if (!data) {
+    throw new Error("Supabase did not return the updated friend.");
+  }
+
   return data;
 }
 

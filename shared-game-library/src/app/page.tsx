@@ -22,7 +22,6 @@ export default function HomePage() {
   const [query, setQuery] = React.useState("");
   const [loading, setLoading] = React.useState(true);
   const [deletingId, setDeletingId] = React.useState<string | null>(null);
-
   const load = React.useCallback(async () => {
     setLoading(true);
     try {

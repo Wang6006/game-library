@@ -21,6 +21,7 @@ export type Game = {
   name: string;
   version: string;
   description: string;
+  rating: string;
   cover_image_url: string | null;
   created_by: string | null;
   updated_by: string | null;
@@ -33,6 +34,7 @@ export type DownloadSection = {
   game_id: string;
   name: string;
   version: string;
+  size_gb: number | null;
   description: string;
   notes: string;
   sort_order: number;
@@ -76,6 +78,7 @@ export type DownloadLinkFormValue = {
 export type DownloadSectionFormValue = {
   name: string;
   version: string;
+  size_gb: string;
   description: string;
   notes: string;
   links: DownloadLinkFormValue[];
@@ -85,9 +88,24 @@ export type GameFormValues = {
   name: string;
   version: string;
   description: string;
+  rating: string;
   cover_image_url: string;
   sections: DownloadSectionFormValue[];
   played_friend_ids: string[];
+};
+
+export type QuickGameDraft = {
+  name: string;
+  version: string;
+};
+
+export type QuickGameSkip = QuickGameDraft & {
+  reason: "duplicate-entry" | "already-exists";
+};
+
+export type QuickGameCreateResult = {
+  created: Game[];
+  skipped: QuickGameSkip[];
 };
 
 export type Database = {
@@ -109,7 +127,6 @@ export type Database = {
         };
         Relationships: [];
       };
-
       games: {
         Row: Game;
         Insert: {
@@ -117,6 +134,7 @@ export type Database = {
           name: string;
           version?: string;
           description?: string;
+          rating?: string;
           cover_image_url?: string | null;
           created_by?: string | null;
           updated_by?: string | null;
@@ -127,6 +145,7 @@ export type Database = {
           name?: string;
           version?: string;
           description?: string;
+          rating?: string;
           cover_image_url?: string | null;
           created_by?: string | null;
           updated_by?: string | null;
@@ -134,7 +153,6 @@ export type Database = {
         };
         Relationships: [];
       };
-
       download_sections: {
         Row: DownloadSection;
         Insert: {
@@ -142,6 +160,7 @@ export type Database = {
           game_id: string;
           name: string;
           version?: string;
+          size_gb?: number | null;
           description?: string;
           notes?: string;
           sort_order?: number;
@@ -149,13 +168,13 @@ export type Database = {
         Update: {
           name?: string;
           version?: string;
+          size_gb?: number | null;
           description?: string;
           notes?: string;
           sort_order?: number;
         };
         Relationships: [];
       };
-
       download_links: {
         Row: DownloadLink;
         Insert: {
@@ -172,7 +191,6 @@ export type Database = {
         };
         Relationships: [];
       };
-
       game_plays: {
         Row: GamePlay;
         Insert: {
@@ -188,20 +206,14 @@ export type Database = {
         Relationships: [];
       };
     };
-
     Views: {
       [_ in never]: never;
     };
-
     Functions: {
       create_game_with_relations: {
-        Args: {
-          payload: Json;
-          actor_username: string;
-        };
+        Args: { payload: Json; actor_username: string };
         Returns: string;
       };
-
       update_game_with_relations: {
         Args: {
           target_game_id: string;
@@ -211,11 +223,9 @@ export type Database = {
         Returns: string;
       };
     };
-
     Enums: {
       [_ in never]: never;
     };
-
     CompositeTypes: {
       [_ in never]: never;
     };

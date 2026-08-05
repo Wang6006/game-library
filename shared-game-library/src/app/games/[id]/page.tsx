@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { Download, ExternalLink, Pencil, Trash2 } from "lucide-react";
+import { Download, ExternalLink, HardDrive, Pencil, Save, Star, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { EmptyState } from "@/components/empty-state";
@@ -32,7 +32,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
-import { deleteGame, getGameDetails } from "@/lib/data";
+import { Textarea } from "@/components/ui/textarea";
+import { deleteGame, getGameDetails, updateGameRating } from "@/lib/data";
 import type { GameDetails } from "@/lib/types";
 import { errorMessage, formatDate } from "@/lib/utils";
 
@@ -43,11 +44,15 @@ export default function GameDetailsPage() {
   const [game, setGame] = React.useState<GameDetails | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [deleting, setDeleting] = React.useState(false);
+  const [ratingDraft, setRatingDraft] = React.useState("");
+  const [ratingSaving, setRatingSaving] = React.useState(false);
 
   React.useEffect(() => {
     void (async () => {
       try {
-        setGame(await getGameDetails(params.id));
+        const loadedGame = await getGameDetails(params.id);
+        setGame(loadedGame);
+        setRatingDraft(loadedGame?.rating ?? "");
       } catch (error) {
         toast.error(errorMessage(error));
       } finally {
@@ -70,6 +75,25 @@ export default function GameDetailsPage() {
     } catch (error) {
       toast.error(errorMessage(error));
       setDeleting(false);
+    }
+  }
+
+  async function handleRatingSave() {
+    if (!selectedFriend || !game) {
+      toast.error("Select the current friend before updating the rating.");
+      return;
+    }
+
+    setRatingSaving(true);
+    try {
+      const updatedGame = await updateGameRating(game.id, ratingDraft, selectedFriend.username);
+      setGame((current) => (current ? { ...current, ...updatedGame } : current));
+      setRatingDraft(updatedGame.rating);
+      toast.success("Community rating updated.");
+    } catch (error) {
+      toast.error(errorMessage(error));
+    } finally {
+      setRatingSaving(false);
     }
   }
 
@@ -142,6 +166,31 @@ export default function GameDetailsPage() {
             </CardContent>
           </Card>
 
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2"><Star className="size-5" /> Community rating</CardTitle>
+              <p className="text-sm text-muted-foreground">This is one shared text box. Any friend using the site can update it.</p>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <Textarea
+                value={ratingDraft}
+                onChange={(event) => setRatingDraft(event.target.value)}
+                className="min-h-28"
+                maxLength={5000}
+                placeholder="9/10 — Great combat and exploration."
+              />
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="text-xs text-muted-foreground">
+                  {selectedFriend ? `Saving as ${selectedFriend.username}` : "Select the current friend to save changes."}
+                </p>
+                <Button type="button" onClick={() => void handleRatingSave()} disabled={!selectedFriend || ratingSaving || ratingDraft.trim() === game.rating}>
+                  <Save /> {ratingSaving ? "Saving…" : "Save rating"}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+
           <Card>
             <CardHeader>
               <CardTitle>Downloads</CardTitle>
@@ -158,6 +207,7 @@ export default function GameDetailsPage() {
                         <span className="flex flex-wrap items-center gap-2">
                           <span>{section.name}</span>
                           {section.version ? <Badge variant="secondary">v{section.version}</Badge> : null}
+                          {section.size_gb !== null ? <Badge variant="secondary"><HardDrive /> {section.size_gb.toLocaleString()} GB</Badge> : null}
                           <Badge variant="outline">{section.links.length} links</Badge>
                         </span>
                       </AccordionTrigger>

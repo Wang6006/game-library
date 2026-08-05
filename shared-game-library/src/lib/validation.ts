@@ -7,6 +7,18 @@ const optionalUrlSchema = z
     message: "Enter a valid http:// or https:// URL.",
   });
 
+const optionalSizeGbSchema = z
+  .string()
+  .trim()
+  .refine(
+    (value: string) => {
+      if (value === "") return true;
+      const size = Number(value);
+      return Number.isFinite(size) && size >= 0 && size <= 99_999_999.99;
+    },
+    { message: "Enter a valid size in GB, such as 18 or 64.5." },
+  );
+
 export const downloadLinkSchema = z.object({
   label: z.string().trim().min(1, "Link label is required.").max(100),
   url: z
@@ -21,6 +33,7 @@ export const downloadLinkSchema = z.object({
 export const downloadSectionSchema = z.object({
   name: z.string().trim().min(1, "Section name is required.").max(100),
   version: z.string().trim().max(60),
+  size_gb: optionalSizeGbSchema,
   description: z.string().trim().max(1000),
   notes: z.string().trim().max(2000),
   links: z
@@ -32,6 +45,7 @@ export const gameSchema = z.object({
   name: z.string().trim().min(1, "Game name is required.").max(150),
   version: z.string().trim().max(60),
   description: z.string().trim().max(5000),
+  rating: z.string().trim().max(5000),
   cover_image_url: optionalUrlSchema,
   sections: z.array(downloadSectionSchema),
   played_friend_ids: z.array(z.string().uuid()),

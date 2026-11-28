@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Download, Pencil, Trash2, Users } from "lucide-react";
+import { Download, Gift, Pencil, Trash2, Users } from "lucide-react";
 
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
@@ -22,7 +22,7 @@ export function GameCard({ game, deleting, onDelete }: { game: GameListItem; del
     <Card
       role="link"
       tabIndex={0}
-      className="cursor-pointer overflow-hidden py-0 transition-shadow hover:shadow-md"
+      className="cursor-pointer gap-6 overflow-hidden border-primary/15 py-0 transition-all duration-200 hover:-translate-y-0.5 hover:border-gold hover:shadow-lg hover:shadow-berry/10"
       onClick={(event) => {
         const target = event.target as HTMLElement;
         if (!target.closest("a, button, [role='button']")) openGame();
@@ -34,12 +34,14 @@ export function GameCard({ game, deleting, onDelete }: { game: GameListItem; del
         }
       }}
     >
+      <div aria-hidden="true" className="candy-stripe -mb-6 h-1.5 shrink-0" />
       <div className="aspect-[16/9] overflow-hidden bg-muted">
         {game.cover_image_url ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={game.cover_image_url} alt={`${game.name} cover`} className="h-full w-full object-cover transition-transform duration-300 hover:scale-[1.02]" />
         ) : (
-          <div className="flex h-full items-center justify-center bg-gradient-to-br from-secondary to-muted text-muted-foreground">
+          <div className="flex h-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-accent via-secondary to-muted text-muted-foreground">
+            <Gift className="size-8 text-berry/70" />
             <span className="text-sm font-medium">No cover image</span>
           </div>
         )}
@@ -47,8 +49,8 @@ export function GameCard({ game, deleting, onDelete }: { game: GameListItem; del
 
       <CardHeader className="pt-5">
         <div className="flex items-start justify-between gap-3">
-          <CardTitle className="text-xl leading-tight">{game.name}</CardTitle>
-          {game.version ? <Badge variant="secondary">v{game.version}</Badge> : null}
+          <CardTitle className="text-2xl leading-tight text-primary">{game.name}</CardTitle>
+          {game.version ? <Badge variant="secondary" className="gold-shimmer border-gold/50 text-secondary-foreground">v{game.version}</Badge> : null}
         </div>
         <p className="min-h-10 text-sm leading-6 text-muted-foreground">
           {game.description ? shortDescription(game.description) : "No description provided."}

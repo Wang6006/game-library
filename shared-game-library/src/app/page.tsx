@@ -67,7 +67,7 @@ export default function HomePage() {
     <div>
       <PageHeading
         title="Game library"
-        description="Browse shared games, download groups, and played statuses for your group."
+        description="Browse shared games, download groups, and played statuses for your group. Unwrap something fun to play this season."
         actions={
           <Button asChild>
             <Link href="/games/new"><Plus /> Add game</Link>
@@ -93,7 +93,7 @@ export default function HomePage() {
         </div>
       ) : games.length === 0 ? (
         <EmptyState
-          title="No games yet"
+          title="No presents under the tree yet"
           description="Add the first game, organize its downloads into sections, and mark who has played it."
           action={<Button asChild><Link href="/games/new"><Plus /> Add first game</Link></Button>}
         />

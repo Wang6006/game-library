@@ -95,6 +95,19 @@ function readSavedSelection(games: GameListItem[]) {
   }
 }
 
+// Christmas wheel colours: holly green, Santa red, gold, fir green, cranberry
+const WHEEL_COLORS = ["#165b33", "#c8102e", "#b8860b", "#2e7d4f", "#8f1d2c", "#0f4c3a"];
+
+function sliceColor(index: number, total: number) {
+  let color = WHEEL_COLORS[index % WHEEL_COLORS.length];
+  // Keep the last slice from matching the first when the wheel wraps around.
+  if (total > 1 && index === total - 1 && color === WHEEL_COLORS[0]) {
+    color = WHEEL_COLORS[1];
+    if (WHEEL_COLORS[(index - 1) % WHEEL_COLORS.length] === color) color = WHEEL_COLORS[2];
+  }
+  return color;
+}
+
 function drawWheel(canvas: HTMLCanvasElement, games: GameListItem[]) {
   const context = canvas.getContext("2d");
   if (!context) return;
@@ -108,13 +121,13 @@ function drawWheel(canvas: HTMLCanvasElement, games: GameListItem[]) {
   if (games.length === 0) {
     context.beginPath();
     context.arc(center, center, radius, 0, Math.PI * 2);
-    context.fillStyle = "#e2e8f0";
+    context.fillStyle = "#f3ece0";
     context.fill();
-    context.strokeStyle = "#cbd5e1";
+    context.strokeStyle = "#d9c9a8";
     context.lineWidth = 5;
     context.stroke();
 
-    context.fillStyle = "#475569";
+    context.fillStyle = "#6b4a3a";
     context.font = "600 28px system-ui, sans-serif";
     context.textAlign = "center";
     context.textBaseline = "middle";
@@ -143,15 +156,15 @@ function drawWheel(canvas: HTMLCanvasElement, games: GameListItem[]) {
   games.forEach((game, index) => {
     const start = -Math.PI / 2 - sliceAngle / 2 + index * sliceAngle;
     const end = start + sliceAngle;
-    const hue = (218 + index * 137.508) % 360;
+    const color = sliceColor(index, games.length);
 
     context.beginPath();
     context.moveTo(center, center);
     context.arc(center, center, radius, start, end);
     context.closePath();
-    context.fillStyle = `hsl(${hue} 67% 43%)`;
+    context.fillStyle = color;
     context.fill();
-    context.strokeStyle = "rgba(255, 255, 255, 0.72)";
+    context.strokeStyle = "rgba(255, 248, 225, 0.9)";
     context.lineWidth = 3;
     context.stroke();
   });
@@ -193,7 +206,7 @@ function drawWheel(canvas: HTMLCanvasElement, games: GameListItem[]) {
 
   context.beginPath();
   context.arc(center, center, radius, 0, Math.PI * 2);
-  context.strokeStyle = "rgba(15, 23, 42, 0.72)";
+  context.strokeStyle = "#b8860b";
   context.lineWidth = 8;
   context.stroke();
 }
@@ -428,10 +441,10 @@ export default function GameWheelPage() {
           <CardContent className="space-y-6">
             <div className="relative mx-auto aspect-square w-full max-w-[38rem] p-4">
               <div className="absolute left-1/2 top-0 z-20 -translate-x-1/2 drop-shadow-md">
-                <div className="h-0 w-0 border-x-[19px] border-t-[38px] border-x-transparent border-t-foreground" />
+                <div className="h-0 w-0 border-x-[19px] border-t-[38px] border-x-transparent border-t-[#c8102e] drop-shadow" />
               </div>
 
-              <div className="relative h-full w-full overflow-hidden rounded-full border-8 border-foreground/80 bg-muted shadow-inner">
+              <div className="relative h-full w-full overflow-hidden rounded-full border-8 border-[#165b33] bg-muted shadow-inner ring-4 ring-[#d4a72c]/70">
                 <canvas
                   ref={canvasRef}
                   width={CANVAS_SIZE}
@@ -448,7 +461,7 @@ export default function GameWheelPage() {
                 />
               </div>
 
-              <div className="pointer-events-none absolute left-1/2 top-1/2 flex size-20 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-8 border-background bg-foreground text-background shadow-lg sm:size-24">
+              <div className="pointer-events-none absolute left-1/2 top-1/2 flex size-20 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-8 border-[#f6e7b4] bg-[#c8102e] text-white shadow-lg sm:size-24">
                 <Disc3 className={spinning ? "size-8 animate-spin" : "size-8"} />
               </div>
             </div>
